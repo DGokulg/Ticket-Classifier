@@ -17,14 +17,14 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from dotenv import load_dotenv
-from langchain_openai import ChatOpenAI
+from langchain_ollama import ChatOllama
 from langchain_core.prompts import ChatPromptTemplate
 from pydantic import ValidationError
 from schema import TicketClassification
 
 load_dotenv()
 
-_DEFAULT_MODEL = os.getenv("DEFAULT_MODEL", "gpt-4o-mini")
+_DEFAULT_MODEL = os.getenv("DEFAULT_MODEL", "qwen2.5:3b")
 
 DEFAULT_SYSTEM_PROMPT = "You are an expert customer support ticket classifier."
 
@@ -49,7 +49,8 @@ def classify_with_function_calling(
     model: str = _DEFAULT_MODEL,
     seed: int = 42,
 ) -> TicketClassification:
-    llm = ChatOpenAI(model=model, temperature=0, seed=seed)
+    # Use ChatOllama local LLM
+    llm = ChatOllama(model=model, temperature=0)
     structured_llm = llm.with_structured_output(TicketClassification)
 
     prompt = ChatPromptTemplate.from_messages([
@@ -82,12 +83,8 @@ def classify_with_json_mode(
     schema_escaped = schema_json.replace("{", "{{").replace("}", "}}")
     full_system = f"{system_prompt}\n\nReturn ONLY valid JSON matching this schema:\n{schema_escaped}"
 
-    llm = ChatOpenAI(
-        model=model,
-        temperature=0,
-        seed=seed,
-        model_kwargs={"response_format": {"type": "json_object"}},
-    )
+    # Use ChatOllama for JSON mode with format="json"
+    llm = ChatOllama(model=model, temperature=0, format="json")
 
     prompt = ChatPromptTemplate.from_messages([
         ("system", full_system),

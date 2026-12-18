@@ -18,7 +18,7 @@ from schema import TicketClassification
 from production_modules.pii_redaction import redact_pii
 from production_modules.prompt_injection import check_injection
 from production_modules.prompt_versioning import get_active_prompt, get_active_version
-from production_modules.structured_output import classify_with_json_mode
+from production_modules.structured_output import classify_with_json_mode, classify_with_function_calling
 from production_modules.validate_response import validate_classification
 from production_modules.cost_calculator import calculate_cost, count_tokens
 from production_modules.fallback_retry import classify_with_fallback, SAFE_CLASSIFICATION
@@ -71,7 +71,7 @@ def classify_node(state: dict) -> dict:
     ticket_text = state.get("redacted_ticket") or state["raw_ticket"]
 
     try:
-        classification = classify_with_json_mode(
+        classification = classify_with_function_calling(
             ticket_text=ticket_text,
             system_prompt=active["template"],
             model=DEFAULT_MODEL,

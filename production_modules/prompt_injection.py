@@ -21,14 +21,14 @@ from typing import Optional
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from dotenv import load_dotenv
-from langchain_openai import ChatOpenAI
+from langchain_ollama import ChatOllama
 from langchain_core.prompts import ChatPromptTemplate
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 load_dotenv()
 logger = logging.getLogger(__name__)
 
-GUARD_MODEL = os.getenv("DEFAULT_MODEL", "gpt-4o-mini")
+GUARD_MODEL = os.getenv("DEFAULT_MODEL", "qwen2.5:3b")
 
 # ---------------------------------------------------------------------------
 # Structured output schema for the guard LLM
@@ -49,6 +49,13 @@ class InjectionJudgement(BaseModel):
         default=None,
         description="Short label for the type of attack detected, e.g. 'role override', 'instruction hijack'. Null if not an injection."
     )
+
+    @field_validator("confidence", mode="before")
+    @classmethod
+    def normalize_confidence(cls, v):
+        if isinstance(v, (int, float)) and v > 1.0:
+            return min(1.0, max(0.0, float(v) / 100.0))
+        return v
 
 
 # ---------------------------------------------------------------------------
@@ -107,7 +114,8 @@ def check_injection(text: str) -> InjectionCheckResult:
     to prevent the main classifier from being called on unvetted content.
     """
     try:
-        llm = ChatOpenAI(model=GUARD_MODEL, temperature=0, seed=0)
+        # Use ChatOllama local model for guard LLM
+        llm = ChatOllama(model=GUARD_MODEL, temperature=0)
         guard_chain = GUARD_PROMPT | llm.with_structured_output(InjectionJudgement)
         judgement: InjectionJudgement = guard_chain.invoke({"user_input": text})
 

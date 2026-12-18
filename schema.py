@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from enum import Enum
 from typing import Optional
 
@@ -40,9 +40,16 @@ class TicketClassification(BaseModel):
     assigned_team: TeamOwner
     priority: Priority
     user_sentiment: Sentiment
-    confidence_score: float = Field(ge=0.0, le=1.0)
+    confidence_score: float = Field(ge=0.0, le=1.0, description="Confidence score between 0.0 and 1.0")
     reasoning: str = Field(description="One line explanation of classification")
     requires_human_review: bool
+
+    @field_validator("confidence_score", mode="before")
+    @classmethod
+    def normalize_confidence(cls, v):
+        if isinstance(v, (int, float)) and v > 1.0:
+            return min(1.0, max(0.0, float(v) / 100.0))
+        return v
 
 
 class TicketState(BaseModel):

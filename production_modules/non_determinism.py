@@ -13,35 +13,33 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from dotenv import load_dotenv
-from langchain_openai import ChatOpenAI
+from langchain_ollama import ChatOllama
 from langchain_core.prompts import ChatPromptTemplate
 from schema import TicketClassification
 
 load_dotenv()
 
+DEFAULT_MODEL = os.getenv("DEFAULT_MODEL", "qwen2.5:3b")
 
-def build_deterministic_llm(model: str = "gpt-4o-mini", seed: int = 42) -> ChatOpenAI:
+
+def build_deterministic_llm(model: str = DEFAULT_MODEL, seed: int = 42) -> ChatOllama:
     """
     temperature=0  → greedy decoding, most probable token always chosen.
     seed           → ensures identical sampling sequence across calls (where supported).
     Together they give near-identical outputs for the same input.
     """
-    return ChatOpenAI(
-        model=model,
-        temperature=0,
-        seed=seed,
-    )
+    return ChatOllama(model=model, temperature=0)
 
 
-def build_creative_llm(model: str = "gpt-4o-mini", temperature: float = 0.7) -> ChatOpenAI:
+def build_creative_llm(model: str = DEFAULT_MODEL, temperature: float = 0.7) -> ChatOllama:
     """
     Higher temperature for tasks where variation is desirable, e.g.
     generating empathetic reply drafts or brainstorming resolutions.
     """
-    return ChatOpenAI(model=model, temperature=temperature)
+    return ChatOllama(model=model, temperature=temperature)
 
 
-def classify_ticket(ticket_text: str, llm: ChatOpenAI) -> TicketClassification:
+def classify_ticket(ticket_text: str, llm: ChatOllama) -> TicketClassification:
     structured_llm = llm.with_structured_output(TicketClassification)
     prompt = ChatPromptTemplate.from_messages([
         ("system", "You are an expert customer support ticket classifier."),
